@@ -60,7 +60,7 @@ class Chunker:
         max_chunk_size: int,
     ) -> list[MinimalSource]:
         if max_chunk_size <= 0:
-            raise ValueError("max_chunk_size doit être supérieur à 0")
+            raise ValueError("max_chunk size greater than 0 is required")
 
         parse_code = ast.parse(text)
         chunks = []
