@@ -40,7 +40,6 @@ class RagCli:
             raise ValueError("max_chunk_size must not exceed 2000")
 
         all_chunks: list[tuple[str, MinimalSource]] = []
-        overlap = min(50, max(0, max_chunk_size // 4))
         files = sorted(
             path
             for path in Path(data_dir).rglob("*")
@@ -59,7 +58,7 @@ class RagCli:
                 )
             else:
                 sources = Chunker.chunk_markdown(
-                    str(path), text, max_chunk_size, overlap=overlap
+                    str(path), text, max_chunk_size
                 )
 
             for source in sources:

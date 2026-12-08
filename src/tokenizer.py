@@ -1,4 +1,6 @@
 import re
+import bm25s
+from pathlib import Path
 
 
 class Tokenizer:
@@ -16,7 +18,7 @@ class Tokenizer:
     _CAMEL_ACRONYM = re.compile(r'([A-Z]+)([A-Z][a-z])')
 
     @classmethod
-    def tokenize(
+    def tokenize_code(
         cls,
         text: str,
         stop_words: frozenset[str] = STOP_WORDS,
@@ -55,14 +57,32 @@ class Tokenizer:
 
         return tokens
 
-    @classmethod
-    def tokenize_query(cls, query: str) -> list[str]:
-        """Tokenize a search query using the same rules as indexing.
+    @staticmethod
+    def tokenize(text: str) -> list[str]:
+        """Tokeniser avec le tokenizer standard de BM25S."""
+        tokens: list[list[str]] = bm25s.tokenize(
+            text,
+            stopwords="en",
+            return_ids=False,
+            show_progress=False,
+        )
+        return tokens[0]
 
-        Args:
-            query: User or dataset search query.
+    @staticmethod
+    def tokenize_choice(text: str, file_path: str) -> list[str]:
+        if Path(file_path).suffix == ".py":
+            return Tokenizer.tokenize_code(text)
+        return Tokenizer.tokenize(text)
 
-        Returns:
-            Deduplicated list of lowercase query tokens.
-        """
-        return list(dict.fromkeys(cls.tokenize(query)))
+    @staticmethod
+    def tokenize_query(query: str) -> list[str]:
+        """Combiner les tokens texte et code sans doublons."""
+        tokens_text = Tokenizer.tokenize(query)
+        tokens_code = Tokenizer.tokenize_code(query)
+
+        tokens: list[str] = []
+        for token in tokens_text + tokens_code:
+            if token not in tokens:
+                tokens.append(token)
+
+        return tokens

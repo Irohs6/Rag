@@ -31,7 +31,7 @@ class Retriever:
             desc="Tokenizing chunks",
             unit="chunk",
         ):
-            tokens = Tokenizer.tokenize(passage)
+            tokens = Tokenizer.tokenize_choice(passage, source.file_path)
             token_chunks.append(tokens)
 
         if not any(token_chunks):

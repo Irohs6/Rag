@@ -1,7 +1,6 @@
 import ast
 
 from .data_models import MinimalSource
-import re
 
 
 class Chunker:
@@ -11,45 +10,58 @@ class Chunker:
         file_path: str,
         text: str,
         max_chunk_size: int,
-        overlap: int,
     ) -> list[MinimalSource]:
         if max_chunk_size <= 0:
-            raise ValueError("max_chunk_size doit être supérieur à 0")
+            raise ValueError("max_chunk_size must be greater than 0")
 
-        if overlap < 0:
-            raise ValueError("overlap doit être supérieur ou égal à 0")
-
-        chunks = []
+        chunks: list[MinimalSource] = []
         start = 0
 
         while start < len(text):
             end = min(start + max_chunk_size, len(text))
 
-            # Si tout le texte restant tient, inutile de chercher un point.
-            if end < len(text):
-                last_dot = text.rfind(".", start, end)
+            if end == len(text):
+                chunks.append(
+                    MinimalSource(
+                        file_path=file_path,
+                        first_character_index=start,
+                        last_character_index=end,
+                    )
+                )
+                break
 
-                if last_dot != -1:
-                    end = last_dot + 1
+            dot = text.rfind(".", start, end)
+            newline = text.rfind("\n", start, end)
+
+            if dot == -1 and newline == -1:
+                space = text.rfind(" ", start, end)
+                cut = end if space == -1 else space + 1
+            else:
+                cut = max(dot, newline) + 1
 
             chunks.append(
                 MinimalSource(
                     file_path=file_path,
                     first_character_index=start,
-                    last_character_index=end,
+                    last_character_index=cut,
                 )
             )
-            if end == len(text):
-                break
 
-            next_start = end
+            chunk_len = cut - start
 
-            if overlap > 0:
-                word = list(re.finditer(r"\S+", text[start:end]))
-                if len(word) > overlap:
-                    next_start = start + word[-overlap].start()
+            if chunk_len >= 200:
+                overlap = int(chunk_len * 0.15)
+            elif chunk_len >= 2:
+                overlap = min(30, chunk_len // 2)
+            else:
+                overlap = 0
 
-            start = next_start
+            # Avancer au moins d'un caractère pour éviter de boucler.
+            next_start = max(start + 1, cut - overlap)
+
+            # Reprendre après un espace pour éviter de couper un mot.
+            space = text.find(" ", next_start, cut)
+            start = space + 1 if space != -1 else next_start
 
         return chunks
 
