@@ -14,7 +14,6 @@ from uuid import uuid4
 from .retriever import Retriever
 from transformers import pipeline
 from .pipeline import Pipeline
-import re
 
 
 class RagCli:
@@ -28,6 +27,7 @@ class RagCli:
 
         if not Path(data_dir).is_dir():
             raise FileNotFoundError(f"Data directory not found: {data_dir}")
+
         if max_chunk_size <= 0:
             raise ValueError("max_chunk size greater than 0 is required")
 
@@ -46,38 +46,20 @@ class RagCli:
             text = path.read_text(encoding="utf-8")
 
             if path.suffix == ".py":
-                all_chunks.extend(
-                    Chunker.chunk_python(str(path), text, max_chunk_size)
+                chunks = Chunker.chunk_python(
+                    str(path), text, max_chunk_size
                 )
-                continue
-            sources = Chunker.chunk_markdown(
-                str(path), text, max_chunk_size, overlap=65
-            )
+            else:
+                chunks = Chunker.chunk_markdown(
+                    str(path), text, max_chunk_size, overlap=65
+                )
 
-            headings = []
-
-            if path.suffix == ".md":
-                headings = list(re.finditer(
-                    r"(?m)^#{1,6}[ \t]+(.+)$", text
-                ))
-
-            for source in sources:
-                passage = text[
-                    source.first_character_index:
-                    source.last_character_index
-                ]
-
-                for heading in reversed(headings):
-                    if heading.start() < source.first_character_index:
-                        passage = (
-                            heading.group(1) + "\n" + passage
-                        )
-                        break
-                all_chunks.append((passage, source))
+            all_chunks.extend(chunks)
 
         if not all_chunks:
             print("No chunks created.")
             return
+
         print(f"{len(all_chunks)} chunks created.")
 
         retriever = Retriever()

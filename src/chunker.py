@@ -7,12 +7,33 @@ import re
 class Chunker:
 
     @staticmethod
+    def _get_heading_context(
+        headings: list[re.Match],
+        start: int,
+    ) -> str:
+        hierarchy = []
+
+        for heading in headings:
+            if heading.start() >= start:
+                break
+
+            level = len(heading.group(1))
+            title = heading.group(2)
+
+            while hierarchy and hierarchy[-1][0] >= level:
+                hierarchy.pop()
+
+            hierarchy.append((level, title))
+
+        return "\n".join(title for _, title in hierarchy)
+
+    @staticmethod
     def chunk_markdown(
         file_path: str,
         text: str,
         max_chunk_size: int,
         overlap: int,
-    ) -> list[MinimalSource]:
+    ) -> list[tuple[str, MinimalSource]]:
         if max_chunk_size <= 0:
             raise ValueError("max_chunk size greater than 0 is required")
 
@@ -22,23 +43,36 @@ class Chunker:
         chunks = []
         start = 0
 
+        headings = []
+
+        if file_path.endswith(".md"):
+            headings = list(re.finditer(
+                r"(?m)^(#{1,6})[ \t]+(.+)$", text
+            ))
+
         while start < len(text):
             end = min(start + max_chunk_size, len(text))
 
-            # Si tout le texte restant tient, inutile de chercher un point.
             if end < len(text):
                 last_break = text.rfind("\n\n", start, end)
 
                 if last_break != -1:
                     end = last_break + 2
 
-            chunks.append(
-                MinimalSource(
-                    file_path=file_path,
-                    first_character_index=start,
-                    last_character_index=end,
-                )
+            source = MinimalSource(
+                file_path=file_path,
+                first_character_index=start,
+                last_character_index=end,
             )
+
+            passage = text[start:end]
+
+            context = Chunker._get_heading_context(headings, start)
+            if context:
+                passage = context + "\n" + passage
+
+            chunks.append((passage, source))
+
             if end == len(text):
                 break
 
@@ -46,6 +80,7 @@ class Chunker:
 
             if overlap > 0:
                 word = list(re.finditer(r"\S+", text[start:end]))
+
                 if len(word) > overlap:
                     next_start = start + word[-overlap].start()
 

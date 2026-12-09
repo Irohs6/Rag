@@ -16,6 +16,35 @@ class Retriever:
         self.bm25_index: bm25s.BM25 | None = None
         self.sources: list[MinimalSource] = []
 
+    @staticmethod
+    def _compute_iou(
+        first: MinimalSource,
+        second: MinimalSource,
+    ) -> float:
+        if first.file_path != second.file_path:
+            return 0.0
+
+        intersection = max(
+            0,
+            min(
+                first.last_character_index,
+                second.last_character_index,
+            ) - max(
+                first.first_character_index,
+                second.first_character_index,
+            ),
+        )
+
+        union = (
+            first.last_character_index
+            - first.first_character_index
+            + second.last_character_index
+            - second.first_character_index
+            - intersection
+        )
+
+        return intersection / union if union > 0 else 0.0
+
     def index(
         self,
         chunks: list[tuple[str, MinimalSource]],
@@ -32,8 +61,13 @@ class Retriever:
             unit="chunk",
         ):
             tokens = Tokenizer.tokenize(passage)
-            path_tokens = Tokenizer.tokenize(source.file_path)
-            tokens.extend(path_tokens * 10)  # Double weight for file path tokens
+            path = Path(source.file_path)
+
+            path_tokens = Tokenizer.tokenize(str(path.parent))
+            filename_tokens = Tokenizer.tokenize(path.stem)
+
+            tokens.extend(path_tokens)
+            tokens.extend(filename_tokens * 10)
             token_chunks.append(tokens)
 
         if not any(token_chunks):
@@ -113,10 +147,22 @@ class Retriever:
 
         indices, _ = self.bm25_index.retrieve(
             [tokens],
-            k=min(k, len(self.sources)),
+            k=min(k * 3, len(self.sources)),
         )
 
-        return [
-            self.sources[int(chunk_index)]
-            for chunk_index in indices[0]
-        ]
+        results: list[MinimalSource] = []
+
+        for chunk_index in indices[0]:
+            source = self.sources[int(chunk_index)]
+
+            if any(
+                self._compute_iou(source, selected) >= 0.1
+                for selected in results
+            ):
+                continue
+            results.append(source)
+
+            if len(results) >= k:
+                break
+
+        return results
