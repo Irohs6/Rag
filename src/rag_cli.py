@@ -218,6 +218,8 @@ class RagCli:
             add_generation_prompt=True,
             enable_thinking=False,
         )
+        if not isinstance(prompt, str):
+            raise ValueError("Invalid prompt generated.")
 
         # Le pipeline tokenise le prompt, génère et décode la réponse.
         output = pipe(
@@ -227,8 +229,11 @@ class RagCli:
             return_full_text=False,
             add_special_tokens=False,
         )
+        answer = output[0]["generated_text"]
 
-        return output[0]["generated_text"].strip()
+        if not isinstance(answer, str):
+            raise ValueError("Invalidate generated answer.")
+        return answer.strip()
 
     @staticmethod
     def answer_dataset(
@@ -260,7 +265,7 @@ class RagCli:
             tokenizer=tokenizer,
             device="cpu",
         )
-        
+
         answers = StudentSearchResultsAndAnswer(
             search_results=[],
             k=results.k,
@@ -321,6 +326,12 @@ class RagCli:
                     add_generation_prompt=True,
                     enable_thinking=False,
                 )
+
+                if not isinstance(prompt, str):
+                    raise ValueError(
+                        f"Invalid prompt generated for question "
+                        f"{search_result.question_id}"
+                    )
 
                 input_tokens = tokenizer(
                     prompt,

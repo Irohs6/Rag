@@ -11,7 +11,7 @@ class Chunker:
         headings: list[re.Match],
         start: int,
     ) -> str:
-        hierarchy = []
+        hierarchy: list[tuple[int, str]] = []
 
         for heading in headings:
             if heading.start() >= start:
@@ -43,7 +43,7 @@ class Chunker:
         chunks = []
         start = 0
 
-        headings = []
+        headings: list[re.Match] = []
 
         if file_path.endswith(".md"):
             headings = list(re.finditer(
