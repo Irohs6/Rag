@@ -14,33 +14,33 @@ from uuid import uuid4
 from .retriever import Retriever
 from transformers import pipeline
 from .pipeline import Pipeline
+import re
 
 
 class RagCli:
-
-    SAVE_DIRECTORY = "data/processed"
 
     @staticmethod
     def index(
         data_dir: str = "data/raw",
         max_chunk_size: int = 2000,
+        save_directory: str = "data/processed"
     ) -> None:
 
         if not Path(data_dir).is_dir():
             raise FileNotFoundError(f"Data directory not found: {data_dir}")
         if max_chunk_size <= 0:
-            raise ValueError("max_chunk_size must be greater than 0")
+            raise ValueError("max_chunk size greater than 0 is required")
 
         if max_chunk_size > 2000:
-            raise ValueError("max_chunk_size must not exceed 2000")
+            raise ValueError("max_chunk size must not exceed 2000")
 
         all_chunks: list[tuple[str, MinimalSource]] = []
 
-        files = [
+        files = sorted(
             path
             for path in Path(data_dir).rglob("*")
             if path.is_file() and path.suffix in {".py", ".md", ".txt"}
-        ]
+        )
 
         for path in tqdm(files, desc="Chunking files", unit="files"):
             text = path.read_text(encoding="utf-8")
@@ -49,13 +49,28 @@ class RagCli:
                 sources = Chunker.chunk_python(str(path), text, max_chunk_size)
             else:
                 sources = Chunker.chunk_markdown(
-                    str(path), text, max_chunk_size, overlap=50
+                    str(path), text, max_chunk_size, overlap=65
                 )
+
+            headings = []
+
+            if path.suffix == ".md":
+                headings = list(re.finditer(
+                    r"(?m)^#{1,6}[ \t]+(.+)$", text
+                ))
 
             for source in sources:
                 passage = text[
-                    source.first_character_index: source.last_character_index
+                    source.first_character_index:
+                    source.last_character_index
                 ]
+
+                for heading in reversed(headings):
+                    if heading.start() < source.first_character_index:
+                        passage = (
+                            heading.group(1) + "\n" + passage
+                        )
+                        break
                 all_chunks.append((passage, source))
 
         if not all_chunks:
@@ -65,9 +80,9 @@ class RagCli:
 
         retriever = Retriever()
         retriever.index(all_chunks)
-        retriever.save(RagCli.save_directory)
+        retriever.save(save_directory)
 
-        print(f"Index and sources saved in {RagCli.save_directory}")
+        print(f"Index and sources saved in {save_directory}")
 
     @staticmethod
     def search(

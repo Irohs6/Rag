@@ -31,7 +31,9 @@ class Retriever:
             desc="Tokenizing chunks",
             unit="chunk",
         ):
-            tokens = Tokenizer.tokenizer_python(passage)
+            tokens = Tokenizer.tokenize(passage)
+            path_tokens = Tokenizer.tokenize(source.file_path)
+            tokens.extend(path_tokens * 10)  # Double weight for file path tokens
             token_chunks.append(tokens)
 
         if not any(token_chunks):

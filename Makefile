@@ -3,6 +3,7 @@
 MAX_CHUNK_SIZE = 2000
 K = 5
 DATASET_PATH = "data/datasets/UnansweredQuestions/dataset_docs_public.json"
+DATASET_PATH_CODE = "data/datasets/UnansweredQuestions/dataset_code_public.json"
 SAVE_DIRECTORY = "data/output/search_results/UnansweredQuestions"
 STUDENT_SEARCH_RESULTS_PATH = "data/output/search_results/UnansweredQuestions/dataset_docs_public.json"
 SAVE_A_DIRECTORY = "data/output/search_results_and_answer/"
@@ -18,6 +19,10 @@ search:
 
 search_dataset:
 	uv run python3 -m src search_dataset --dataset_path "$(DATASET_PATH)" --k $(K) --save_directory "$(SAVE_DIRECTORY)"
+
+search_dataset_code:
+	uv run python3 -m src search_dataset --dataset_path "$(DATASET_PATH_CODE)" --k $(K) --save_directory "$(SAVE_DIRECTORY)"
+
 
 answer:
 	uv run python3 -m src answer "$(QUERY)" --k $(K)

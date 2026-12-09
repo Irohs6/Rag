@@ -14,10 +14,10 @@ class Chunker:
         overlap: int,
     ) -> list[MinimalSource]:
         if max_chunk_size <= 0:
-            raise ValueError("max_chunk_size doit être supérieur à 0")
+            raise ValueError("max_chunk size greater than 0 is required")
 
         if overlap < 0:
-            raise ValueError("overlap doit être supérieur ou égal à 0")
+            raise ValueError("overlap must be non-negative")
 
         chunks = []
         start = 0
@@ -27,10 +27,10 @@ class Chunker:
 
             # Si tout le texte restant tient, inutile de chercher un point.
             if end < len(text):
-                last_dot = text.rfind(".", start, end)
+                last_break = text.rfind("\n\n", start, end)
 
-                if last_dot != -1:
-                    end = last_dot + 1
+                if last_break != -1:
+                    end = last_break + 2
 
             chunks.append(
                 MinimalSource(
@@ -60,7 +60,7 @@ class Chunker:
         max_chunk_size: int,
     ) -> list[MinimalSource]:
         if max_chunk_size <= 0:
-            raise ValueError("max_chunk_size doit être supérieur à 0")
+            raise ValueError("max_chunk size greater than 0 is required")
 
         parse_code = ast.parse(text)
         chunks = []
