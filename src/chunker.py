@@ -58,14 +58,13 @@ class Chunker:
         file_path: str,
         text: str,
         max_chunk_size: int,
-    ) -> list[MinimalSource]:
+    ) -> list[tuple[str, MinimalSource]]:
         if max_chunk_size <= 0:
             raise ValueError("max_chunk size greater than 0 is required")
 
         parse_code = ast.parse(text)
         chunks = []
 
-        # Position de départ de chaque ligne dans text.
         line_starts = [0]
         for line in text.splitlines(keepends=True):
             line_starts.append(line_starts[-1] + len(line))
@@ -77,7 +76,6 @@ class Chunker:
             ):
                 first_line = element.lineno
 
-                # Inclure les décorateurs dans le chunk.
                 if element.decorator_list:
                     first_line = element.decorator_list[0].lineno
 
@@ -88,15 +86,32 @@ class Chunker:
                 start = line_starts[first_line - 1]
                 end = line_starts[last_line]
 
-                # Découper davantage les blocs trop longs.
-                for chunk_start in range(start, end, max_chunk_size):
+                chunk_start = start
+
+                while chunk_start < end:
                     chunk_end = min(chunk_start + max_chunk_size, end)
 
-                    chunks.append(
-                        MinimalSource(
-                            file_path=file_path,
-                            first_character_index=chunk_start,
-                            last_character_index=chunk_end,
+                    if chunk_end < end:
+                        last_break = text.rfind(
+                            "\n", chunk_start, chunk_end
                         )
+
+                        if last_break != -1:
+                            chunk_end = last_break + 1
+
+                    source = MinimalSource(
+                        file_path=file_path,
+                        first_character_index=chunk_start,
+                        last_character_index=chunk_end,
                     )
+
+                    passage = text[chunk_start:chunk_end]
+
+                    if isinstance(element, ast.ClassDef):
+                        passage = element.name + "\n" + passage
+
+                    chunks.append((passage, source))
+
+                    chunk_start = chunk_end
+
         return chunks

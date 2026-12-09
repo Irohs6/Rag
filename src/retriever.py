@@ -39,7 +39,7 @@ class Retriever:
         if not any(token_chunks):
             raise ValueError("No tokens to index after tokenization.")
 
-        bm25_index = bm25s.BM25()
+        bm25_index = bm25s.BM25(method="lucene", b=0.5, k1=1.5)
         bm25_index.index(token_chunks)
 
         self.bm25_index = bm25_index

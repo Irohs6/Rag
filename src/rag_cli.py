@@ -46,11 +46,13 @@ class RagCli:
             text = path.read_text(encoding="utf-8")
 
             if path.suffix == ".py":
-                sources = Chunker.chunk_python(str(path), text, max_chunk_size)
-            else:
-                sources = Chunker.chunk_markdown(
-                    str(path), text, max_chunk_size, overlap=65
+                all_chunks.extend(
+                    Chunker.chunk_python(str(path), text, max_chunk_size)
                 )
+                continue
+            sources = Chunker.chunk_markdown(
+                str(path), text, max_chunk_size, overlap=65
+            )
 
             headings = []
 
