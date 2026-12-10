@@ -24,15 +24,19 @@ class RagCli:
         max_chunk_size: int = 2000,
         save_directory: str = "data/processed"
     ) -> None:
+        """Build and save a BM25 index from the source corpus.
+
+        Args:
+            data_dir: Directory containing the source files.
+            max_chunk_size: Maximum source length in characters.
+            save_directory: Directory where the index is saved.
+        """
 
         if not Path(data_dir).is_dir():
             raise FileNotFoundError(f"Data directory not found: {data_dir}")
 
-        if max_chunk_size <= 0:
-            raise ValueError("max_chunk size greater than 0 is required")
-
-        if max_chunk_size > 2000:
-            raise ValueError("max_chunk size must not exceed 2000")
+        if not 1 <= max_chunk_size <= 2000:
+            raise ValueError("max_chunk size must be between 1 and 2000")
 
         all_chunks: list[tuple[str, MinimalSource]] = []
 
@@ -51,14 +55,13 @@ class RagCli:
                 )
             else:
                 chunks = Chunker.chunk_markdown(
-                    str(path), text, max_chunk_size, overlap=65
+                    str(path), text, max_chunk_size
                 )
 
             all_chunks.extend(chunks)
 
         if not all_chunks:
-            print("No chunks created.")
-            return
+            raise ValueError("No chunks were created. Check the input files.")
 
         print(f"{len(all_chunks)} chunks created.")
 

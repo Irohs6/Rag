@@ -32,15 +32,11 @@ class Chunker:
         file_path: str,
         text: str,
         max_chunk_size: int,
-        overlap: int,
     ) -> list[tuple[str, MinimalSource]]:
         if max_chunk_size <= 0:
             raise ValueError("max_chunk size greater than 0 is required")
 
-        if overlap < 0:
-            raise ValueError("overlap must be non-negative")
-
-        chunks = []
+        chunks: list[tuple[str, MinimalSource]] = []
         start = 0
 
         headings: list[re.Match] = []
@@ -67,24 +63,23 @@ class Chunker:
 
             passage = text[start:end]
 
-            context = Chunker._get_heading_context(headings, start)
-            if context:
-                passage = context + "\n" + passage
+            heading_context = Chunker._get_heading_context(headings, start)
+            if heading_context:
+                passage = heading_context + "\n" + passage
 
             chunks.append((passage, source))
 
             if end == len(text):
                 break
 
-            next_start = end
+            words = list(re.finditer(r"\S+", text[start:end]))
 
-            if overlap > 0:
-                word = list(re.finditer(r"\S+", text[start:end]))
+            overlap = 65
 
-                if len(word) > overlap:
-                    next_start = start + word[-overlap].start()
-
-            start = next_start
+            if 0 < overlap < len(words):
+                start += words[-overlap].start()
+            else:
+                start = end
 
         return chunks
 
@@ -97,56 +92,58 @@ class Chunker:
         if max_chunk_size <= 0:
             raise ValueError("max_chunk size greater than 0 is required")
 
-        parse_code = ast.parse(text)
-        chunks = []
+        tree = ast.parse(text)
+        chunks: list[tuple[str, MinimalSource]] = []
 
         line_starts = [0]
         for line in text.splitlines(keepends=True):
             line_starts.append(line_starts[-1] + len(line))
 
-        for element in parse_code.body:
-            if isinstance(
-                element,
+        for node in tree.body:
+            if not isinstance(
+                node,
                 (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef),
             ):
-                first_line = element.lineno
+                continue
 
-                if element.decorator_list:
-                    first_line = element.decorator_list[0].lineno
+            first_line = node.lineno
 
-                last_line = element.end_lineno
-                if last_line is None:
-                    continue
+            if node.decorator_list:
+                first_line = node.decorator_list[0].lineno
 
-                start = line_starts[first_line - 1]
-                end = line_starts[last_line]
+            last_line = node.end_lineno
+            if last_line is None:
+                continue
 
-                chunk_start = start
+            start = line_starts[first_line - 1]
+            end = line_starts[last_line]
 
-                while chunk_start < end:
-                    chunk_end = min(chunk_start + max_chunk_size, end)
+            chunk_start = start
 
-                    if chunk_end < end:
-                        last_break = text.rfind(
-                            "\n", chunk_start, chunk_end
-                        )
+            while chunk_start < end:
+                chunk_end = min(chunk_start + max_chunk_size, end)
 
-                        if last_break != -1:
-                            chunk_end = last_break + 1
-
-                    source = MinimalSource(
-                        file_path=file_path,
-                        first_character_index=chunk_start,
-                        last_character_index=chunk_end,
+                if chunk_end < end:
+                    last_break = text.rfind(
+                        "\n", chunk_start, chunk_end
                     )
 
-                    passage = text[chunk_start:chunk_end]
+                    if last_break != -1:
+                        chunk_end = last_break + 1
 
-                    if isinstance(element, ast.ClassDef):
-                        passage = element.name + "\n" + passage
+                source = MinimalSource(
+                    file_path=file_path,
+                    first_character_index=chunk_start,
+                    last_character_index=chunk_end,
+                )
 
-                    chunks.append((passage, source))
+                passage = text[chunk_start:chunk_end]
 
-                    chunk_start = chunk_end
+                if isinstance(node, ast.ClassDef):
+                    passage = node.name + "\n" + passage
+
+                chunks.append((passage, source))
+
+                chunk_start = chunk_end
 
         return chunks
