@@ -20,7 +20,7 @@ class Tokenizer:
         cls,
         text: str,
         stop_words: frozenset[str] = STOP_WORDS,
-        min_len: int = 2
+        min_len: int = 3
     ) -> list[str]:
         """Tokenize text while preserving exact identifiers and sub-tokens.
 
