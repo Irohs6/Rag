@@ -1,3 +1,5 @@
+"""Build, persist and query a BM25 index with source locations."""
+
 import json
 from pathlib import Path
 
@@ -20,7 +22,11 @@ class Retriever:
         self,
         chunks: list[tuple[str, MinimalSource]],
     ) -> None:
-        """Tokenize chunks and build their BM25 index."""
+        """Tokenize passages and build their metadata-enriched BM25 index.
+
+        Args:
+            chunks: Passage text paired with original source locations.
+        """
 
         token_chunks: list[list[str]] = []
 
@@ -49,7 +55,11 @@ class Retriever:
         self.sources = [source for _, source in chunks]
 
     def save(self, directory: str) -> None:
-        """Save the BM25 index and its ordered source locations."""
+        """Save the BM25 index and its ordered source locations.
+
+        Args:
+            directory: Destination for index and source metadata.
+        """
         if self.bm25_index is None:
             raise ValueError("No index to save.")
 
@@ -70,7 +80,11 @@ class Retriever:
         )
 
     def load(self, directory: str) -> None:
-        """Load a saved BM25 index and validate its source locations."""
+        """Load a saved BM25 index and validate its source locations.
+
+        Args:
+            directory: Directory containing the index and source metadata.
+        """
         index_directory = Path(directory)
         sources_file = index_directory / "sources.json"
 
@@ -99,7 +113,15 @@ class Retriever:
         query: str,
         k: int = 5,
     ) -> list[MinimalSource]:
-        """Return the source locations of the top-k matching chunks."""
+        """Return the source locations of the top-k matching chunks.
+
+        Args:
+            query: The question to search for.
+            k: Maximum number of sources to retrieve.
+
+        Returns:
+            Source locations in descending retrieval rank.
+        """
         if self.bm25_index is None:
             raise ValueError("No index available for search.")
 

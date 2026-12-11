@@ -1,7 +1,10 @@
+"""Tokenize corpus passages and queries for lexical retrieval."""
+
 import re
 
 
 class Tokenizer:
+    """Extract lexical tokens while retaining technical identifiers."""
 
     STOP_WORDS: frozenset[str] = frozenset({
         "self", "def", "elif", "pass", "none", "true", "false",
@@ -22,15 +25,15 @@ class Tokenizer:
         stop_words: frozenset[str] = STOP_WORDS,
         min_len: int = 3
     ) -> list[str]:
-        """Tokenize text while preserving exact identifiers and sub-tokens.
+        """Tokenize text while preserving full CamelCase and sub-tokens.
 
         Args:
-            text: Raw text from a document, file path, or query.
+            text: Raw text from a document, file path or query.
             stop_words: Lowercase tokens to exclude.
             min_len: Minimum character length for emitted tokens.
 
         Returns:
-            Ordered list of lowercase tokens preserving term frequency.
+            Ordered lowercase tokens preserving term frequency.
         """
         tokens: list[str] = []
 
@@ -55,12 +58,12 @@ class Tokenizer:
 
     @classmethod
     def tokenize_query(cls, query: str) -> list[str]:
-        """Tokenize a search query using the same rules as indexing.
+        """Tokenize a search query using the indexing rules.
 
         Args:
             query: User or dataset search query.
 
         Returns:
-            Deduplicated list of lowercase query tokens.
+            Deduplicated lowercase query tokens.
         """
         return list(dict.fromkeys(cls.tokenize(query)))

@@ -1,3 +1,5 @@
+"""Split corpus files into searchable passages and source spans."""
+
 import ast
 
 from .data_models import MinimalSource
@@ -5,12 +7,22 @@ import re
 
 
 class Chunker:
+    """Split Python and text files while preserving source coordinates."""
 
     @staticmethod
     def _get_heading_context(
         headings: list[re.Match],
         start: int,
     ) -> str:
+        """Return the Markdown heading hierarchy active at an offset.
+
+        Args:
+            headings: Heading matches ordered by position.
+            start: Character offset at which context is needed.
+
+        Returns:
+            Active heading titles joined by newlines.
+        """
         hierarchy: list[tuple[int, str]] = []
 
         for heading in headings:
@@ -33,7 +45,16 @@ class Chunker:
         text: str,
         max_chunk_size: int,
     ) -> list[tuple[str, MinimalSource]]:
+        """Split Markdown or plain text at paragraph boundaries.
 
+        Args:
+            file_path: Path used in returned source locations.
+            text: Original file contents.
+            max_chunk_size: Maximum original span length in characters.
+
+        Returns:
+            Indexed passages and their original source spans.
+        """
         chunks: list[tuple[str, MinimalSource]] = []
         start = 0
 
@@ -87,7 +108,16 @@ class Chunker:
         text: str,
         max_chunk_size: int,
     ) -> list[tuple[str, MinimalSource]]:
+        """Split top-level Python functions and classes using the AST.
 
+        Args:
+            file_path: Path used for source locations and syntax errors.
+            text: Original Python source code.
+            max_chunk_size: Maximum original span length in characters.
+
+        Returns:
+            Indexed passages and their original source spans.
+        """
         tree = ast.parse(text, filename=file_path)
         chunks: list[tuple[str, MinimalSource]] = []
 

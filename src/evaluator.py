@@ -1,3 +1,5 @@
+"""Measure retrieval quality against reference source spans."""
+
 from .data_models import (
     MinimalSource,
     AnsweredQuestion,
@@ -7,14 +9,22 @@ from .data_models import (
 
 
 class Evaluator:
+    """Calculate source overlap and mean recall at several cutoffs."""
 
     @staticmethod
     def overlap_ratio(
         first: MinimalSource,
         second: MinimalSource,
     ) -> float:
+        """Calculate the intersection-over-union of two source spans.
 
-        """Calculate the overlap ratio between two MinimalSource objects."""
+        Args:
+            first: First source location.
+            second: Second source location.
+
+        Returns:
+            Overlap ratio, or zero for different files or empty unions.
+        """
 
         if first.file_path != second.file_path:
             return 0.0
@@ -46,6 +56,16 @@ class Evaluator:
         retrieved: list[MinimalSource],
         k: int,
     ) -> float:
+        """Measure the share of reference sources found in the top k results.
+
+        Args:
+            expected: Reference source locations for the question.
+            retrieved: Retrieved source locations in ranked order.
+            k: Number of leading results to consider.
+
+        Returns:
+            Fraction of references matched at an IoU of at least 0.05.
+        """
         if not expected:
             return 0.0
 
@@ -65,6 +85,15 @@ class Evaluator:
         dataset: RagDataset,
         results: StudentSearchResults,
     ) -> dict[str, float]:
+        """Average recall over questions with reference sources.
+
+        Args:
+            dataset: Reference questions and sources.
+            results: Student results matched by question identifier.
+
+        Returns:
+            Mean recall values at cutoffs 1, 3, 5 and 10.
+        """
         expected_questions = {
             question.question_id: question
             for question in dataset.rag_questions

@@ -1,1 +1,1 @@
-"""RAG against the machine: implementation to follow."""
+"""Retrieval-augmented question answering over the vLLM corpus."""

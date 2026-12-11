@@ -1,3 +1,5 @@
+"""Orchestrate corpus indexing, retrieval, generation and evaluation."""
+
 from pathlib import Path
 from tqdm import tqdm
 from .chunker import Chunker
@@ -16,8 +18,10 @@ from .evaluator import Evaluator
 
 
 class RagCli:
+    """Expose the RAG workflow through Python Fire commands."""
 
     def __init__(self) -> None:
+        """Initialize the command interface with an empty retriever."""
         self.retriever = Retriever()
 
     def index(
@@ -30,7 +34,7 @@ class RagCli:
 
         Args:
             data_dir: Directory containing the source files.
-            max_chunk_size: Maximum source length in characters.
+            max_chunk_size: Maximum source length in characters (1 to 2000).
             save_directory: Directory where the index is saved.
         """
 
@@ -78,7 +82,16 @@ class RagCli:
         index_directory: str = "data/processed",
         k: int = 5,
     ) -> MinimalSearchResults:
+        """Retrieve ranked sources for an individual question.
 
+        Args:
+            query: The question to search for.
+            index_directory: Directory containing the saved index.
+            k: Maximum number of sources to retrieve.
+
+        Returns:
+            Query and retrieved sources with a generated identifier.
+        """
         if query.strip() == "":
             raise ValueError("Query must not be empty")
         if k < 1:
@@ -100,7 +113,14 @@ class RagCli:
         index_directory: str = "data/processed",
         save_directory: str = "data/output/search_results",
     ) -> None:
+        """Retrieve sources for all questions and save results as JSON.
 
+        Args:
+            dataset_path: Path to the question dataset.
+            k: Maximum number of sources per question.
+            index_directory: Directory containing the saved index.
+            save_directory: Directory for generated search results.
+        """
         if not Path(dataset_path).is_file():
             raise ValueError(f"Dataset file not found: {dataset_path}")
 
@@ -168,7 +188,16 @@ class RagCli:
         index_directory: str = "data/processed",
         k: int = 5,
     ) -> str:
+        """Retrieve evidence and generate an answer for one question.
 
+        Args:
+            query: The question to answer.
+            index_directory: Directory containing the saved index.
+            k: Maximum number of sources to retrieve.
+
+        Returns:
+            Generated answer or a message indicating missing sources.
+        """
         if not query.strip():
             raise ValueError("Query must not be empty.")
 
@@ -195,7 +224,12 @@ class RagCli:
         student_search_results_path: str,
         save_directory: str = "data/output/search_results_and_answer",
     ) -> None:
+        """Generate answers from saved retrieval results and write JSON.
 
+        Args:
+            student_search_results_path: Path to saved search results.
+            save_directory: Directory for generated answers.
+        """
         input_file = Path(student_search_results_path)
 
         results = StudentSearchResults.model_validate_json(
@@ -258,6 +292,12 @@ class RagCli:
         student_search_results_path: str,
         dataset_path: str,
     ) -> None:
+        """Print mean recall scores against the reference dataset.
+
+        Args:
+            student_search_results_path: Path to saved search results.
+            dataset_path: Path to the answered reference dataset.
+        """
         results = StudentSearchResults.model_validate_json(
             Path(student_search_results_path).read_text(encoding="utf-8")
         )

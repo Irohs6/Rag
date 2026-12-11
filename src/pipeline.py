@@ -1,3 +1,5 @@
+"""Build prompts and generate answers using a local Qwen model."""
+
 from transformers import (
     pipeline,
     AutoModelForCausalLM,
@@ -34,6 +36,7 @@ class Pipeline:
     ]:
         """Load the Qwen tokenizer and model in evaluation mode.
 
+
         Returns:
             The initialized tokenizer and language model.
         """
@@ -51,18 +54,16 @@ class Pipeline:
 
     @staticmethod
     def _build_context(sources: list[MinimalSource]) -> str:
-        """Extract and combine the original source passages.
+        """Extract and combine original passages, reading each file once.
 
-            Args:
-                sources: Source locations containing file
-                paths and character offsets.
+        Args:
+            sources: Source locations with file paths and character offsets.
 
-            Returns:
-                The formatted context containing all source passages.
+        Returns:
+            The formatted context containing all source passages.
 
-            Raises:
-                ValueError: If a source has invalid character boundaries.
-                OSError: If a source file cannot be read.
+        Raises:
+            ValueError for invalid boundaries; OSError for read failures.
         """
         passages: list[str] = []
         files: dict[str, str] = {}
@@ -97,16 +98,16 @@ class Pipeline:
         query: str,
         sources: list[MinimalSource],
     ) -> str:
-        context = self._build_context(sources)
         """Build a formatted chat prompt from a question and its sources.
 
-            Args:
-                query: The question to answer.
-                sources: Retrieved source locations.
+        Args:
+            query: The question to answer.
+            sources: Retrieved source locations.
 
-            Returns:
-                The formatted prompt ready for tokenization.
+        Returns:
+            The formatted prompt ready for tokenization.
         """
+        context = self._build_context(sources)
         messages = [
             {
                 "role": "system",
@@ -141,19 +142,17 @@ class Pipeline:
         query: str,
         sources: list[MinimalSource],
     ) -> str:
-
         """Generate an answer grounded in the retrieved sources.
 
-            Args:
-                query: The question to answer.
-                sources: Retrieved source locations.
+        Args:
+            query: The question to answer.
+            sources: Retrieved source locations.
 
-            Returns:
-                The generated answer or a message indicating missing sources.
+        Returns:
+            The generated answer or a message indicating missing sources.
 
-            Raises:
-                ValueError: If the context is too long or
-                the output is invalid.
+        Raises:
+            ValueError for excessive context length or invalid output.
         """
         if not sources:
             return "No sources were found to answer the question."

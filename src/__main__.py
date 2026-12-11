@@ -1,3 +1,5 @@
+"""Expose the RAG command-line interface and report errors."""
+
 import sys
 import fire
 from .rag_cli import RagCli
