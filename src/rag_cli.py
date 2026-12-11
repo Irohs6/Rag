@@ -251,6 +251,11 @@ class RagCli:
             search_results=[],
             k=results.k,
         )
+        output_directory = Path(save_directory)
+        output_directory.mkdir(parents=True, exist_ok=True)
+
+        output_file = output_directory / input_file.name
+        temp_file = output_file.with_suffix(".tmp")
 
         for search_result in tqdm(
             results.search_results,
@@ -276,14 +281,12 @@ class RagCli:
                 )
             )
 
-        output_directory = Path(save_directory)
-        output_directory.mkdir(parents=True, exist_ok=True)
+            temp_file.write_text(
+                answers.model_dump_json(indent=2),
+                encoding="utf-8",
+            )
 
-        output_file = output_directory / input_file.name
-        output_file.write_text(
-            answers.model_dump_json(indent=2),
-            encoding="utf-8",
-        )
+            temp_file.replace(output_file)
 
         print(f"Answers saved to {output_file}")
 
