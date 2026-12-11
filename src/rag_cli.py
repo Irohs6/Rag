@@ -18,8 +18,11 @@ from .pipeline import Pipeline
 
 class RagCli:
 
-    @staticmethod
+    def __init__(self) -> None:
+        self.retriever = Retriever()
+
     def index(
+        self,
         data_dir: str = "data/raw",
         max_chunk_size: int = 2000,
         save_directory: str = "data/processed"
@@ -40,11 +43,11 @@ class RagCli:
 
         all_chunks: list[tuple[str, MinimalSource]] = []
 
-        files = [
+        files = sorted(
             path
             for path in Path(data_dir).rglob("*")
             if path.is_file() and path.suffix in {".py", ".md", ".txt"}
-        ]
+        )
 
         for path in tqdm(files, desc="Chunking files", unit="files"):
             text = path.read_text(encoding="utf-8")
@@ -65,14 +68,13 @@ class RagCli:
 
         print(f"{len(all_chunks)} chunks created.")
 
-        retriever = Retriever()
-        retriever.index(all_chunks)
-        retriever.save(save_directory)
+        self.retriever.index(all_chunks)
+        self.retriever.save(save_directory)
 
         print(f"Index and sources saved in {save_directory}")
 
-    @staticmethod
     def search(
+        self,
         query: str,
         index_directory: str = "data/processed",
         k: int = 5,
@@ -82,10 +84,9 @@ class RagCli:
             raise ValueError("Query must not be empty")
         if k < 1:
             raise ValueError("k must be greater than 0")
-        retriever = Retriever()
-        retriever.load(index_directory)
+        self.retriever.load(index_directory)
 
-        sources = retriever.search(query, k=k)
+        sources = self.retriever.search(query, k=k)
 
         return MinimalSearchResults(
             question_id=str(uuid4()),
@@ -93,8 +94,8 @@ class RagCli:
             retrieved_sources=sources,
         )
 
-    @staticmethod
     def search_dataset(
+        self,
         dataset_path: str,
         k: int = 10,
         index_directory: str = "data/processed",
@@ -115,8 +116,7 @@ class RagCli:
             dataset_file.read_text(encoding="utf-8")
         )
 
-        retriever = Retriever()
-        retriever.load(index_directory)
+        self.retriever.load(index_directory)
         results: list[MinimalSearchResults] = []
 
         for question in tqdm(
@@ -124,7 +124,7 @@ class RagCli:
             desc="Searching questions",
             unit="questions",
         ):
-            sources = retriever.search(
+            sources = self.retriever.search(
                 query=question.question,
                 k=k,
             )
