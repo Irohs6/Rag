@@ -105,12 +105,6 @@ class Retriever:
         if self.bm25_index is None:
             raise ValueError("No index available for search.")
 
-        if k <= 0:
-            raise ValueError("k must be greater than 0.")
-
-        if not query.strip():
-            raise ValueError("Query must not be empty.")
-
         tokens = Tokenizer.tokenize_query(query)
 
         if not tokens:
