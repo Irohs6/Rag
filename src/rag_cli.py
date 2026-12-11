@@ -40,11 +40,11 @@ class RagCli:
 
         all_chunks: list[tuple[str, MinimalSource]] = []
 
-        files = sorted(
+        files = [
             path
             for path in Path(data_dir).rglob("*")
             if path.is_file() and path.suffix in {".py", ".md", ".txt"}
-        )
+        ]
 
         for path in tqdm(files, desc="Chunking files", unit="files"):
             text = path.read_text(encoding="utf-8")
