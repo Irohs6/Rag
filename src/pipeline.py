@@ -11,9 +11,11 @@ from .data_models import MinimalSource
 
 
 class Pipeline:
+    """Generate grounded answers using a local language model."""
     MODEL_NAME = "Qwen/Qwen3-0.6B"
 
     def __init__(self) -> None:
+        """Initialize the tokenizer, model and text generation pipeline."""
         print("Loading Qwen model...", flush=True)
 
         self.tokenizer, self.model = self.init_model()
@@ -30,6 +32,11 @@ class Pipeline:
         TokenizersBackend | PythonBackend,
         PreTrainedModel,
     ]:
+        """Load the Qwen tokenizer and model in evaluation mode.
+
+        Returns:
+            The initialized tokenizer and language model.
+        """
 
         tokenizer = AutoTokenizer.from_pretrained(
             Pipeline.MODEL_NAME
@@ -44,10 +51,38 @@ class Pipeline:
 
     @staticmethod
     def _build_context(sources: list[MinimalSource]) -> str:
+        """Extract and combine the original source passages.
+
+            Args:
+                sources: Source locations containing file
+                paths and character offsets.
+
+            Returns:
+                The formatted context containing all source passages.
+
+            Raises:
+                ValueError: If a source has invalid character boundaries.
+                OSError: If a source file cannot be read.
+        """
         passages: list[str] = []
+        files: dict[str, str] = {}
 
         for i, source in enumerate(sources, start=1):
-            text = Path(source.file_path).read_text(encoding="utf-8")
+            if source.file_path not in files:
+                files[source.file_path] = Path(
+                    source.file_path
+                ).read_text(encoding="utf-8")
+
+            text = files[source.file_path]
+
+            if not (
+                0 <= source.first_character_index
+                < source.last_character_index
+                <= len(text)
+            ):
+                raise ValueError(
+                    f"Invalid source boundaries: {source.file_path}"
+                )
 
             passage = text[
                 source.first_character_index:source.last_character_index
@@ -63,7 +98,15 @@ class Pipeline:
         sources: list[MinimalSource],
     ) -> str:
         context = self._build_context(sources)
+        """Build a formatted chat prompt from a question and its sources.
 
+            Args:
+                query: The question to answer.
+                sources: Retrieved source locations.
+
+            Returns:
+                The formatted prompt ready for tokenization.
+        """
         messages = [
             {
                 "role": "system",
@@ -98,6 +141,20 @@ class Pipeline:
         query: str,
         sources: list[MinimalSource],
     ) -> str:
+
+        """Generate an answer grounded in the retrieved sources.
+
+            Args:
+                query: The question to answer.
+                sources: Retrieved source locations.
+
+            Returns:
+                The generated answer or a message indicating missing sources.
+
+            Raises:
+                ValueError: If the context is too long or
+                the output is invalid.
+        """
         if not sources:
             return "No sources were found to answer the question."
 
@@ -113,7 +170,7 @@ class Pipeline:
             > self.model.config.max_position_embeddings
         ):
             raise ValueError("Context too long.")
-        print("Generating answer...", flush=True)
+
         output = self.pipe(
             prompt,
             max_new_tokens=128,

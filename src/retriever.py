@@ -21,8 +21,6 @@ class Retriever:
         chunks: list[tuple[str, MinimalSource]],
     ) -> None:
         """Tokenize chunks and build their BM25 index."""
-        if not chunks:
-            raise ValueError("Not enough chunks to index.")
 
         token_chunks: list[list[str]] = []
 
@@ -115,11 +113,4 @@ class Retriever:
             k=min(k, len(self.sources)),
         )
 
-        results: list[MinimalSource] = []
-
-        for chunk_index in indices[0]:
-            source = self.sources[int(chunk_index)]
-
-            results.append(source)
-
-        return results
+        return [self.sources[int(index)] for index in indices[0]]

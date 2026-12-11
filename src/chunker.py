@@ -33,8 +33,6 @@ class Chunker:
         text: str,
         max_chunk_size: int,
     ) -> list[tuple[str, MinimalSource]]:
-        if max_chunk_size <= 0:
-            raise ValueError("max_chunk size greater than 0 is required")
 
         chunks: list[tuple[str, MinimalSource]] = []
         start = 0
@@ -89,15 +87,16 @@ class Chunker:
         text: str,
         max_chunk_size: int,
     ) -> list[tuple[str, MinimalSource]]:
-        if max_chunk_size <= 0:
-            raise ValueError("max_chunk size greater than 0 is required")
 
-        tree = ast.parse(text)
+        tree = ast.parse(text, filename=file_path)
         chunks: list[tuple[str, MinimalSource]] = []
 
         line_starts = [0]
-        for line in text.splitlines(keepends=True):
-            line_starts.append(line_starts[-1] + len(line))
+
+        for match in re.finditer(r"\n", text):
+            line_starts.append(match.end())
+        if line_starts[-1] != len(text):
+            line_starts.append(len(text))
 
         for node in tree.body:
             if not isinstance(

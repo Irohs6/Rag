@@ -9,10 +9,10 @@ from .data_models import (
     StudentSearchResults,
     StudentSearchResultsAndAnswer
 )
-from pydantic import ValidationError
 from uuid import uuid4
 from .retriever import Retriever
 from .pipeline import Pipeline
+from .evaluator import Evaluator
 
 
 class RagCli:
@@ -42,11 +42,11 @@ class RagCli:
 
         all_chunks: list[tuple[str, MinimalSource]] = []
 
-        files = sorted(
+        files = [
             path
             for path in Path(data_dir).rglob("*")
             if path.is_file() and path.suffix in {".py", ".md", ".txt"}
-        )
+        ]
 
         for path in tqdm(files, desc="Chunking files", unit="files"):
             text = path.read_text(encoding="utf-8")
@@ -115,6 +115,14 @@ class RagCli:
             dataset_file.read_text(encoding="utf-8")
         )
 
+        if not dataset.rag_questions:
+            raise ValueError("No questions found in the dataset.")
+
+        for question in dataset.rag_questions:
+            if not question.question.strip():
+                raise ValueError(
+                    f"Empty question found in dataset: {question.question_id}"
+                )
         self.retriever.load(index_directory)
         results: list[MinimalSearchResults] = []
 
@@ -171,7 +179,13 @@ class RagCli:
 
         sources = self.retriever.search(query, k=k)
 
+        if not sources:
+            return "No sources were found to answer the question."
+
         generator = Pipeline()
+
+        print("Generating answer...", flush=True)
+
         answer = generator.generate_answer(query, sources)
 
         return answer
@@ -184,18 +198,18 @@ class RagCli:
 
         input_file = Path(student_search_results_path)
 
-        try:
-            results = StudentSearchResults.model_validate_json(
-                input_file.read_text(encoding="utf-8")
-            )
-        except OSError as error:
-            raise OSError(
-                f"Cannot read search results: {input_file}: {error}"
-            ) from error
-        except (ValidationError, UnicodeDecodeError) as error:
-            raise ValueError(
-                f"Cannot validate search results: {input_file}: {error}"
-            ) from error
+        results = StudentSearchResults.model_validate_json(
+            input_file.read_text(encoding="utf-8")
+        )
+        if results.k < 1:
+            raise ValueError("k must be greater than 0.")
+        if not results.search_results:
+            raise ValueError("No search results available.")
+        for result in results.search_results:
+            if not result.question.strip():
+                raise ValueError(
+                    f"Empty question: {result.question_id}"
+                )
 
         generator = Pipeline()
 
@@ -213,7 +227,7 @@ class RagCli:
             mininterval=0.5,
             leave=True,
         ):
-   
+
             answer = generator.generate_answer(
                 search_result.question,
                 search_result.retrieved_sources,
@@ -238,3 +252,21 @@ class RagCli:
         )
 
         print(f"Answers saved to {output_file}")
+
+    @staticmethod
+    def evaluate(
+        student_search_results_path: str,
+        dataset_path: str,
+    ) -> None:
+        results = StudentSearchResults.model_validate_json(
+            Path(student_search_results_path).read_text(encoding="utf-8")
+        )
+
+        dataset = RagDataset.model_validate_json(
+            Path(dataset_path).read_text(encoding="utf-8")
+        )
+
+        scores = Evaluator.evaluate(dataset, results)
+
+        for metric, score in scores.items():
+            print(f"{metric}: {score:.3f} ({score:.1%})")

@@ -35,8 +35,6 @@ class Tokenizer:
         tokens: list[str] = []
 
         for raw in cls._TOKEN_PATTERN.findall(text):
-            if not raw.strip("_"):
-                continue
 
             raw_lower = raw.lower()
             if len(raw_lower) >= min_len and raw_lower not in stop_words:
@@ -44,7 +42,7 @@ class Tokenizer:
 
             split_str = cls._CAMEL_LOWER_UPPER.sub(r'\1 \2', raw)
             split_str = cls._CAMEL_ACRONYM.sub(r'\1 \2', split_str)
-            for part in split_str.replace("_", " ").split():
+            for part in split_str.split():
                 part_lower = part.lower()
                 if (
                     part_lower != raw_lower
