@@ -1,15 +1,15 @@
 .PHONY: install run debug clean lint lint-strict \
         index search search_dataset search_dataset_code \
-        answer answer_dataset evaluate
+        answer answer_dataset evaluate evaluate_code
 
 MAX_CHUNK_SIZE = 2000
 K = 5
 DATASET_PATH = data/datasets/UnansweredQuestions/dataset_docs_public.json
 DATASET_PATH_CODE = data/datasets/UnansweredQuestions/dataset_code_public.json
-SAVE_DIRECTORY = data/output/search_results/
+SAVE_DIRECTORY = data/output/search_results
 STUDENT_SEARCH_RESULTS_PATH = $(SAVE_DIRECTORY)/dataset_docs_public.json
 STUDENT_SEARCH_RESULTS_PATH_CODE = $(SAVE_DIRECTORY)/dataset_code_public.json
-SAVE_A_DIRECTORY = data/output/search_results_and_answer/
+SAVE_A_DIRECTORY = data/output/search_results_and_answer
 REFERENCE_DATASET = data/datasets/AnsweredQuestions/dataset_docs_public.json
 REFERENCE_DATASET_CODE = data/datasets/AnsweredQuestions/dataset_code_public.json
 
