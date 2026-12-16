@@ -41,6 +41,9 @@ class RagCli:
         if not Path(data_dir).is_dir():
             raise FileNotFoundError(f"Data directory not found: {data_dir}")
 
+        if type(max_chunk_size) is not int:
+            raise TypeError("max_chunk_size must be an integer")
+
         if not 1 <= max_chunk_size <= 2000:
             raise ValueError("max_chunk size must be between 1 and 2000")
 
@@ -92,8 +95,12 @@ class RagCli:
         Returns:
             Query and retrieved sources with a generated identifier.
         """
+        if not isinstance(query, str):
+            raise TypeError("Query must be a string")
         if query.strip() == "":
             raise ValueError("Query must not be empty")
+        if type(k) is not int:
+            raise TypeError("k must be an integer")
         if k < 1:
             raise ValueError("k must be greater than 0")
         self.retriever.load(index_directory)
@@ -124,6 +131,8 @@ class RagCli:
         if not Path(dataset_path).is_file():
             raise ValueError(f"Dataset file not found: {dataset_path}")
 
+        if type(k) is not int:
+            raise TypeError("k must be an integer")
         if k < 1:
             raise ValueError("k must be greater than 0")
 
@@ -198,8 +207,13 @@ class RagCli:
         Returns:
             Generated answer or a message indicating missing sources.
         """
+        if not isinstance(query, str):
+            raise TypeError("Query must be a string")
         if not query.strip():
             raise ValueError("Query must not be empty.")
+
+        if type(k) is not int:
+            raise TypeError("k must be an integer")
 
         if k <= 0:
             raise ValueError("k must be greater than 0.")

@@ -6,10 +6,12 @@ MAX_CHUNK_SIZE = 2000
 K = 5
 DATASET_PATH = data/datasets/UnansweredQuestions/dataset_docs_public.json
 DATASET_PATH_CODE = data/datasets/UnansweredQuestions/dataset_code_public.json
-SAVE_DIRECTORY = data/output/search_results/UnansweredQuestions
+SAVE_DIRECTORY = data/output/search_results/
 STUDENT_SEARCH_RESULTS_PATH = $(SAVE_DIRECTORY)/dataset_docs_public.json
-SAVE_A_DIRECTORY = data/output/search_results_and_answer/UnansweredQuestions
+STUDENT_SEARCH_RESULTS_PATH_CODE = $(SAVE_DIRECTORY)/dataset_code_public.json
+SAVE_A_DIRECTORY = data/output/search_results_and_answer/
 REFERENCE_DATASET = data/datasets/AnsweredQuestions/dataset_docs_public.json
+REFERENCE_DATASET_CODE = data/datasets/AnsweredQuestions/dataset_code_public.json
 
 run:
 	uv run python -m src $(ARGS)
@@ -40,6 +42,11 @@ evaluate:
 	uv run python -m src evaluate \
 		--student_search_results_path "$(STUDENT_SEARCH_RESULTS_PATH)" \
 		--dataset_path "$(REFERENCE_DATASET)"
+
+evaluate_code:
+	uv run python -m src evaluate \
+		--student_search_results_path "$(STUDENT_SEARCH_RESULTS_PATH_CODE)" \
+		--dataset_path "$(REFERENCE_DATASET_CODE)"
 
 debug:
 	uv run python -m pdb -m src $(ARGS)

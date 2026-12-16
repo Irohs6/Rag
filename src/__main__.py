@@ -11,6 +11,6 @@ if __name__ == "__main__":
     except KeyboardInterrupt:
         print("\nOperation cancelled by user.", file=sys.stderr)
         sys.exit(130)
-    except (ValueError, OSError, SyntaxError) as error:
+    except (ValueError, OSError, SyntaxError, TypeError) as error:
         print(f"Error: {error}", file=sys.stderr)
         sys.exit(1)

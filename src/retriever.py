@@ -130,9 +130,13 @@ class Retriever:
         if not tokens:
             return []
 
-        indices, _ = self.bm25_index.retrieve(
+        indices, scores = self.bm25_index.retrieve(
             [tokens],
             k=min(k, len(self.sources)),
         )
 
-        return [self.sources[int(index)] for index in indices[0]]
+        return [
+                self.sources[int(index)]
+                for index, score in zip(indices[0], scores[0])
+                if score > 0
+            ]
